@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: filewise-backend
+    runtime: docker
+    plan: free            # free: 512 MB RAM, sleeps after 15 min idle, data (accounts) lost on restart. starter ($7) + disk keeps it.
+    healthCheckPath: /api/health
+    envVars:
+      - key: CONVERTER_SECRET_KEY
+        generateValue: true
