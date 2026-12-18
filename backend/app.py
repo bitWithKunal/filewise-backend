@@ -99,7 +99,11 @@ def admin_required(fn):
 
 
 def client_ip():
-    return request.remote_addr or "?"
+    # Behind Render (and Netlify's /api proxy) remote_addr is the proxy, which would make every guest share one daily
+    # limit. ponytail: trusts the client's first X-Forwarded-For hop, so a guest can fake it to dodge the guest limit;
+    # pin a proxy count (werkzeug ProxyFix) if that matters.
+    fwd = request.headers.get("X-Forwarded-For", "") if settings.BEHIND_PROXY else ""
+    return fwd.split(",")[0].strip() or request.remote_addr or "?"
 
 
 def today_start():
@@ -355,7 +359,7 @@ def favorites():
 @bp.get("/api/health")
 def health():
     # readable cross-origin so index.html opened from disk (origin "null") can confirm it's really Filewise
-    r = jsonify(ok=True, app="filewise", tools=len(C.TOOLS))
+    r = jsonify(ok=True, app="filewise", version=settings.VERSION, tools=len(C.TOOLS))
     r.headers["Access-Control-Allow-Origin"] = "*"
     return r
 
